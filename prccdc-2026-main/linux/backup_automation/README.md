@@ -12,6 +12,7 @@ Scripts for creating and dispersing system state backups on Linux hosts. Run the
 | `initialstate.sh` | Lighter snapshot: `/home`, passwd/group/service state into `/bak/` | Alternative if storage is tight |
 | `disperse_bkup.sh` | Copies `./bak/` to multiple locations as a tarball | After backup, to protect the copy |
 | `lock_noninitial_users.sh` | Locks any user account not in the original `/etc/passwd` snapshot | When you suspect new accounts were created |
+| `restore_from_bak.sh` | Restores `/etc`, `/bin`, `/home`, `/var/www/html`, or individual files from backup; also diffs current state vs. backup | When red team trashes a config or you need to recover |
 
 ---
 
@@ -210,6 +211,49 @@ T+??    If new users appear: run lock_noninitial_users.sh
 ```
 
 **Tip:** Keep the `init_passwd` file. Every other script in this folder depends on it.
+
+---
+
+### `restore_from_bak.sh` — Restore Files from Backup
+
+Restores individual files, config directories, or system binaries from the archives created by `backup_lin.sh`. Also surfaces a diff of current state vs. backup snapshots.
+
+**Options**
+
+| Flag | What it restores |
+|---|---|
+| `-e` | `/etc` from `init_etc.tar.gz` |
+| `-b` | `/bin` from `init_bin.tar.gz` |
+| `-H` | `/home` from `init_home.tar.gz` |
+| `-w` | `/var/www/html` from `init_html.tar.gz` |
+| `-p` | `/etc/passwd` and `/etc/group` from snapshots |
+| `-f <path>` | Single file (picks the right archive automatically) |
+| `-s` | Diff current state vs. all backup snapshots |
+| `-d <dir>` | Use a different backup directory (default: `/bak`) |
+
+**Common uses**
+
+```bash
+# Restore a single config file (saves current as .pre-restore.* first)
+sudo bash restore_from_bak.sh -f /etc/ssh/sshd_config
+
+# Restore entire /etc
+sudo bash restore_from_bak.sh -e
+
+# Restore passwd/group (use after lock_noninitial_users.sh if something broke)
+sudo bash restore_from_bak.sh -p
+
+# Restore web root after defacement
+sudo bash restore_from_bak.sh -w
+
+# Diff current state vs. backup to spot red team changes
+sudo bash restore_from_bak.sh -s
+
+# Combine flags — restore passwd/group AND show diff
+sudo bash restore_from_bak.sh -p -s
+```
+
+**Safety note:** When restoring a single file (`-f`), the script saves the current version as `<path>.pre-restore.<timestamp>` before overwriting.
 
 ---
 
